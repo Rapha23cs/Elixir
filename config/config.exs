@@ -8,6 +8,7 @@
 import Config
 
 config :todo_list,
+  ecto_repos: [TodoList.Repo],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure the endpoint

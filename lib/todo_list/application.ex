@@ -9,6 +9,7 @@ defmodule TodoList.Application do
   def start(_type, _args) do
     children = [
       TodoListWeb.Telemetry,
+      TodoList.Repo,
       {DNSCluster, query: Application.get_env(:todo_list, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: TodoList.PubSub},
       # Start a worker by calling: TodoList.Worker.start_link(arg)
