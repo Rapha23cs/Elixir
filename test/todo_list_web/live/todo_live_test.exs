@@ -1,5 +1,5 @@
 defmodule TodoListWeb.TodoLiveTest do
-  use TodoListWeb.ConnCase, async: true
+  use TodoListWeb.ConnCase
 
   import Phoenix.LiveViewTest
 
@@ -46,5 +46,63 @@ defmodule TodoListWeb.TodoLiveTest do
 
     assert html =~ "can&#39;t be blank"
     assert Repo.all(Task) == []
+  end
+
+  test "alterna o status de conclusão de uma tarefa (toggle_complete)", %{conn: conn} do
+    task = Repo.insert!(%Task{title: "Estudar DaisyUI", completed: false})
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#task-#{task.id}")
+    refute has_element?(view, "#task-#{task.id} .badge", "Concluída")
+
+    view
+    |> element("#toggle-task-#{task.id}")
+    |> render_click()
+
+    assert Repo.get!(Task, task.id).completed == true
+    assert has_element?(view, "#task-#{task.id} span.line-through", "Estudar DaisyUI")
+    assert has_element?(view, "#task-#{task.id} .badge", "Concluída")
+
+    view
+    |> element("#toggle-task-#{task.id}")
+    |> render_click()
+
+    assert Repo.get!(Task, task.id).completed == false
+    refute has_element?(view, "#task-#{task.id} .badge", "Concluída")
+  end
+
+  test "exclui uma tarefa do banco e da lista (delete)", %{conn: conn} do
+    task = Repo.insert!(%Task{title: "Tarefa temporária"})
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#task-#{task.id}")
+
+    html =
+      view
+      |> element("#delete-task-#{task.id}")
+      |> render_click()
+
+    assert html =~ "Tarefa removida com sucesso!"
+    assert Repo.get(Task, task.id) == nil
+    refute has_element?(view, "#task-#{task.id}")
+    assert has_element?(view, "#empty-state")
+  end
+
+  test "trata tentativa de atualizar tarefa já removida do banco", %{conn: conn} do
+    task = Repo.insert!(%Task{title: "Tarefa removida externamente"})
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    Repo.delete!(task)
+
+    html =
+      view
+      |> element("#toggle-task-#{task.id}")
+      |> render_click()
+
+    assert html =~ "Tarefa não encontrada."
+    refute has_element?(view, "#task-#{task.id}")
   end
 end
